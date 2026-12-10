@@ -62,4 +62,12 @@ describe('live documents', () => {
     expect(replacedSpan('abc', 'abc')).toEqual({ index: 3, remove: 0, insert: '' });
     expect(replacedSpan('aaa', 'aa')).toEqual({ index: 2, remove: 1, insert: '' });
   });
+  it('never splits a character outside the BMP in half', () => {
+    // 𝑥/𝑦 and 🎉/🎊 share their first UTF-16 unit; 𝑥 (U+1D465) and 👥 (U+1F465) share their second.
+    expect(replacedSpan('x 𝑥 y', 'x 𝑦 y')).toEqual({ index: 2, remove: 2, insert: '𝑦' });
+    expect(replacedSpan('a🎉', 'a🎊')).toEqual({ index: 1, remove: 2, insert: '🎊' });
+    expect(replacedSpan('😀b', '😃b')).toEqual({ index: 0, remove: 2, insert: '😃' });
+    expect(replacedSpan('𝑥𝑥', '𝑥')).toEqual({ index: 2, remove: 2, insert: '' });
+    expect(replacedSpan('a𝑥', 'a👥')).toEqual({ index: 1, remove: 2, insert: '👥' });
+  });
 });

@@ -8,7 +8,8 @@ export type CitationResult =
 
 /**
  * Looks up DOIs on Crossref and arXiv ids on arXiv, from the server so the browser needs no third-party access.
- * Crossref asks API users to identify themselves: CROSSREF_MAILTO is sent in the User-Agent. Results are kept 7 days.
+ * Crossref asks API users to identify themselves: CROSSREF_MAILTO is sent in the User-Agent. Results are refreshed after
+ * 7 days, and an older copy is still used when the service can't be reached.
  */
 export function createCitationLookup(kv: Kv, env: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch) {
   const crossref = (env.CROSSREF_API_URL ?? 'https://api.crossref.org').replace(/\/+$/, '');
@@ -37,8 +38,16 @@ export function createCitationLookup(kv: Kv, env: NodeJS.ProcessEnv = process.en
     if (!parsed)
       return { input, ok: false, code: 'invalid', error: 'This isn’t a DOI, a doi.org link or an arXiv ID.' };
     const cacheKey = `${parsed.kind}:${parsed.id}`;
+    const cached = await kv.get<BibEntry>('citations', cacheKey).catch(() => null);
+    const found = (entry: BibEntry): CitationResult => ({
+      input,
+      ok: true,
+      kind: parsed.kind,
+      id: parsed.id,
+      key: entry.key,
+      bibtex: formatEntry(entry),
+    });
     try {
-      const cached = await kv.get<BibEntry>('citations', cacheKey).catch(() => null);
       let entry = cached && Date.now() - cached.updated < WEEK_MS ? cached.value : null;
       if (!entry) {
         entry = await fetchEntry(parsed.kind, parsed.id);
@@ -54,8 +63,10 @@ export function createCitationLookup(kv: Kv, env: NodeJS.ProcessEnv = process.en
           };
         await kv.set('citations', cacheKey, entry).catch(() => undefined);
       }
-      return { input, ok: true, kind: parsed.kind, id: parsed.id, key: entry.key, bibtex: formatEntry(entry) };
+      return found(entry);
     } catch {
+      // Bibliographic records rarely change, so an expired copy beats an error while the service is down.
+      if (cached) return found(cached.value);
       return {
         input,
         ok: false,

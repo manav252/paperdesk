@@ -72,4 +72,20 @@ describe('citation lookup', () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(await kv.get('citations', 'doi:10.5555/3295222.3295349')).not.toBeNull();
   });
+
+  it('falls back to an expired copy when the service is down', async () => {
+    let online = true;
+    const { lookup, fetcher } = setup(() => (online ? json({ message: work }) : Promise.reject(new Error('down'))));
+    vi.useFakeTimers();
+    try {
+      await lookup('10.5555/3295222.3295349');
+      vi.setSystemTime(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      online = false;
+      const result = await lookup('10.5555/3295222.3295349');
+      expect(result).toMatchObject({ ok: true, kind: 'doi' });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
 });

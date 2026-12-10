@@ -1,3 +1,5 @@
+import { replacedSpan } from './textDiff';
+
 export type TrackedChange = {
   id: string;
   file: string;
@@ -12,18 +14,9 @@ export type TrackedChange = {
 
 /** Turn an editor update into a small patch and coalesce continued typing at the same location. */
 export function recordEdit(previous: string, next: string, file: string, changes: TrackedChange[], now = Date.now()) {
-  let start = 0;
-  while (start < previous.length && start < next.length && previous[start] === next[start]) start++;
-  let suffix = 0;
-  while (
-    suffix < previous.length - start &&
-    suffix < next.length - start &&
-    previous[previous.length - 1 - suffix] === next[next.length - 1 - suffix]
-  )
-    suffix++;
-  const oldEnd = previous.length - suffix;
+  const { index: start, remove, insert: afterText } = replacedSpan(previous, next);
+  const oldEnd = start + remove;
   const beforeText = previous.slice(start, oldEnd);
-  const afterText = next.slice(start, next.length - suffix);
   const existing = [...changes]
     .reverse()
     .find(

@@ -182,6 +182,11 @@ const HINTS: [RegExp, string][] = [
     'Check the file name, folder and capitalisation, and upload the image if it’s missing.',
   ],
   [/Cannot determine size of graphic/i, 'Use PNG, JPG or PDF images with pdfLaTeX.'],
+  // The -file-line-error form ("main.tex:3: LaTeX Error: File `x.sty' not found.") of a missing package.
+  [
+    /File [`'‘][^'’]+\.(?:sty|cls)['’] not found/i,
+    'This package or class is not installed. Check its name, or add the file to the project.',
+  ],
 ];
 /** An empty reference list: nothing that is cited was found in the .bib file. */
 const EMPTY_BIBLIOGRAPHY =

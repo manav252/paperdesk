@@ -177,4 +177,15 @@ describe('missing packages', () => {
     expect(errors[0]).toMatchObject({ file: 'main.tex', line: 3 });
     expect(errors[0]!.message).toContain('Package or class “fancystuff.sty” is not installed');
   });
+
+  it('explains a missing package in -file-line-error form too', () => {
+    const { errors } = parseLatexLog(
+      ['(./main.tex', "./main.tex:3: LaTeX Error: File `fancystuff.sty' not found.", '', 'l.3 \\usepackage', ')'].join(
+        '\n',
+      ),
+    );
+    expect(errors[0]).toMatchObject({ file: 'main.tex', line: 3 });
+    expect(errors[0]!.message).toContain('This package or class is not installed');
+    expect(errors[0]!.message).not.toContain('Check the file name, folder and capitalisation');
+  });
 });

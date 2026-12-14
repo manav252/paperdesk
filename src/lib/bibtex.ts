@@ -5,6 +5,14 @@ export type Identifier = { kind: 'doi' | 'arxiv'; id: string };
 const ARXIV_NEW = /(\d{4}\.\d{4,5})(v\d+)?/,
   ARXIV_OLD = /([a-z-]+(?:\.[A-Z]{2})?\/\d{7})(v\d+)?/;
 
+function decodePercent(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text; // a lone % that is not an escape
+  }
+}
+
 /** Reads a DOI, a doi.org link, an arXiv id or an arxiv.org link. Null when the text is none of these. */
 export function parseIdentifier(input: string): Identifier | null {
   const text = input.trim().replace(/^<|>$/g, '');
@@ -15,8 +23,16 @@ export function parseIdentifier(input: string): Identifier | null {
     const id = (ARXIV_NEW.exec(arxivText) ?? ARXIV_OLD.exec(arxivText))?.[1];
     return id ? { kind: 'arxiv', id } : null;
   }
-  const doi = /(10\.\d{4,9}\/[^\s"<>]+)/.exec(text)?.[1];
-  if (doi) return { kind: 'doi', id: doi.replace(/[.,;)\]]+$/, '').toLowerCase() };
+  // Old Wiley (SICI) DOIs contain < and >, e.g. 10.1002/(SICI)1097-4571(199806)49:8<693::AID-ASI4>3.0.CO;2-O,
+  // and links copied from doi.org are often percent-encoded; the id is decoded so it is not encoded twice.
+  const doi = /(10\.\d{4,9}\/[^\s"]+)/.exec(text)?.[1];
+  if (doi)
+    return {
+      kind: 'doi',
+      id: decodePercent(doi)
+        .replace(/[.,;)\]>]+$/, '')
+        .toLowerCase(),
+    };
   const bare = new RegExp(`^${ARXIV_NEW.source}$`).exec(text) ?? new RegExp(`^${ARXIV_OLD.source}$`).exec(text);
   return bare ? { kind: 'arxiv', id: bare[1]! } : null;
 }

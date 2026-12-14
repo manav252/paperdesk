@@ -22,6 +22,18 @@ describe('citation identifiers', () => {
     expect(parseIdentifier('https://arxiv.org/abs/2301.01234')).toEqual({ kind: 'arxiv', id: '2301.01234' });
     expect(parseIdentifier('hep-th/9901001')).toEqual({ kind: 'arxiv', id: 'hep-th/9901001' });
     expect(parseIdentifier('https://doi.org/10.48550/arXiv.1706.03762')).toEqual({ kind: 'arxiv', id: '1706.03762' });
+    const sici = '10.1002/(sici)1097-4571(199806)49:8<693::aid-asi4>3.0.co;2-o';
+    expect(parseIdentifier('10.1002/(SICI)1097-4571(199806)49:8<693::AID-ASI4>3.0.CO;2-O')).toEqual({
+      kind: 'doi',
+      id: sici,
+    });
+    expect(
+      parseIdentifier(
+        'https://doi.org/10.1002/%28SICI%291097-4571%28199806%2949%3A8%3C693%3A%3AAID-ASI4%3E3.0.CO%3B2-O',
+      ),
+    ).toEqual({ kind: 'doi', id: sici });
+    expect(parseIdentifier('<10.1145/3292500.3330701>')).toEqual({ kind: 'doi', id: '10.1145/3292500.3330701' });
+    expect(parseIdentifier('doi 10.1000/100%')).toEqual({ kind: 'doi', id: '10.1000/100%' });
     expect(parseIdentifier('not a doi')).toBeNull();
     expect(parseIdentifier('')).toBeNull();
   });

@@ -58,7 +58,7 @@ export function parseLatexLog(texLog: string, bibtexLog = '', mainFile = 'main.t
       continue;
     }
 
-    const warn = /^(?:LaTeX|Package (\S+)|Class (\S+)) Warning: (.*)$/.exec(line);
+    const warn = /^(?:LaTeX(?: Font)?|Package (\S+)|Class (\S+)) Warning: (.*)$/.exec(line);
     if (warn) {
       let text = warn[3];
       // Package warnings continue on lines prefixed with "(pkgname)".
@@ -80,7 +80,7 @@ export function parseLatexLog(texLog: string, bibtexLog = '', mainFile = 'main.t
       continue;
     }
     const box =
-      /^(Overfull|Underfull) \\[hv]box .*? (?:in paragraph at lines (\d+)--\d+|detected at line (\d+)|has occurred while \\output is active)/.exec(
+      /^(Overfull|Underfull) \\[hv]box .*? (?:in (?:paragraph|alignment) at lines (\d+)--\d+|detected at line (\d+)|has occurred while \\output is active)/.exec(
         line,
       );
     if (box) {

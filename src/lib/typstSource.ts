@@ -161,12 +161,12 @@ export function typstOutline(content: string): OutlineItem[] {
   const items: OutlineItem[] = [];
   clean.split('\n').forEach((text, i) => {
     const markup = /^\s*(=+)\s+(.+?)\s*$/.exec(text);
-    const call = /#heading\s*(?:\(([^)]*)\))?\s*\[([^\]]*)\]/.exec(text);
+    const call = /#heading\s*(?:\(([^)]*)\))?\s*\[((?:\\.|[^\]\\])*)\]/.exec(text);
+    // Drop function calls and emphasis markers, but keep escaped characters (`\_`, `\#`) as text.
     const title = (raw: string) =>
       raw
         .replace(/<[\w:.-]+>\s*$/, '')
-        .replace(/#[A-Za-z_][\w.-]*(\([^)]*\))?/g, '')
-        .replace(/[[\]*_]/g, '')
+        .replace(/\\(.)|#[A-Za-z_][\w.-]*(?:\([^)]*\))?|[[\]*_]/g, (_, escaped?: string) => escaped ?? '')
         .trim() || '(untitled)';
     if (markup) items.push({ level: markup[1]!.length, title: title(markup[2]!), line: i + 1 });
     else if (call) {

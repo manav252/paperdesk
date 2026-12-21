@@ -84,6 +84,23 @@ describe('parseLatexLog', () => {
     expect(parseLatexLog(log).warnings[0]).toMatchObject({ file: 'main.tex', line: 20 });
   });
 
+  it('reports overfull boxes in tables', () => {
+    const log = '(./main.tex\nOverfull \\hbox (40.1pt too wide) in alignment at lines 12--18\n';
+    expect(parseLatexLog(log).warnings[0]).toMatchObject({ file: 'main.tex', line: 12 });
+  });
+
+  it('reports font substitution warnings', () => {
+    const log =
+      "(./main.tex\nLaTeX Font Warning: Font shape `OT1/cmr/bx/sc' undefined\n(Font)              using `OT1/cmr/bx/n' instead on input line 7.\n";
+    expect(parseLatexLog(log).warnings).toEqual([
+      expect.objectContaining({
+        file: 'main.tex',
+        line: 7,
+        message: "Font shape `OT1/cmr/bx/sc' undefined using `OT1/cmr/bx/n' instead",
+      }),
+    ]);
+  });
+
   it('uses the given main file when nothing better is known', () => {
     expect(parseLatexLog('! Emergency stop.\n', '', 'paper.tex').errors[0].file).toBe('paper.tex');
   });

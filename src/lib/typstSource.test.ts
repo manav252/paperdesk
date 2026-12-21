@@ -63,6 +63,11 @@ describe('Typst source reading', () => {
     ]);
   });
 
+  it('keeps escaped characters in outline titles', () => {
+    const outline = typstOutline('= Using snake\\_case names\n== Price in \\#1 and \\*\n#heading(level: 2)[A \\[b\\]]');
+    expect(outline.map((o) => o.title)).toEqual(['Using snake_case names', 'Price in #1 and *', 'A [b]']);
+  });
+
   it('counts words in text, headings and captions across included files', () => {
     const count = typstWordCount(
       [

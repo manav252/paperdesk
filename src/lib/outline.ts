@@ -1,24 +1,28 @@
 /** Sectioning commands of a .tex file, for the file outline. Commented-out headings are skipped. */
 const LEVELS: Record<string, number> = {
   part: 0,
-  chapter: 0,
-  section: 1,
-  subsection: 2,
-  subsubsection: 3,
-  paragraph: 4,
+  chapter: 1,
+  section: 2,
+  subsection: 3,
+  subsubsection: 4,
+  paragraph: 5,
+  subparagraph: 6,
 };
 
 export function outlineOf(content: string) {
   const out: { level: number; title: string; line: number }[] = [];
   content.split('\n').forEach((raw, i) => {
-    const line = raw.replace(/(^|[^\\])%.*$/, '$1');
+    // A % starts a comment unless it is escaped by an odd number of backslashes:
+    // `\%` is a percent sign, but `\\%` is a line break followed by a comment.
+    const line = raw.replace(/(^|[^\\])((?:\\\\)*)%.*$/, '$1$2');
     for (const m of line.matchAll(
-      /\\(part|chapter|section|subsection|subsubsection|paragraph)\*?(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})*)\}/g,
+      /\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\*?(?:\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})*)\}/g,
     )) {
       out.push({
         level: LEVELS[m[1]],
         title:
           m[2]
+            .replace(/\\([%&_#$])/g, '$1')
             .replace(/\\[a-zA-Z]+\s*/g, '')
             .replace(/[{}]/g, '')
             .trim() || '(untitled)',

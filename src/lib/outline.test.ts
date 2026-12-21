@@ -11,4 +11,19 @@ describe('outlineOf', () => {
       { level: 0, title: 'Methods and Data', line: 4 },
     ]);
   });
+
+  it('nests chapters under parts and lists subparagraphs', () => {
+    const tex = '\\part{Theory}\n\\chapter{Basics}\n\\section{Sets}\n\\subparagraph{Note}';
+    expect(outlineOf(tex).map((o) => [o.level, o.title])).toEqual([
+      [0, 'Theory'],
+      [1, 'Basics'],
+      [2, 'Sets'],
+      [6, 'Note'],
+    ]);
+  });
+
+  it('treats % after a \\\\ line break as a comment but keeps \\%', () => {
+    const tex = 'Done \\\\ % \\section{Old}\n\\section{50\\% faster}\n\\\\% \\section{Gone}';
+    expect(outlineOf(tex)).toEqual([{ level: 0, title: '50% faster', line: 2 }]);
+  });
 });

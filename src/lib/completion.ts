@@ -27,10 +27,34 @@ export function completionContext(before: string): CompletionContext | null {
   return null;
 }
 
+// In .tex files a % starts a comment unless an odd number of backslashes escapes it (`\%`, not `\\%`).
+// BibTeX has no % comments inside entries, so .bib files are left as they are (`50% faster`, URLs).
 const text = (files: ProjectFile[], ext: RegExp) =>
   files
     .filter((f) => ext.test(f.name) && f.encoding !== 'base64')
-    .map((f) => ({ name: f.name, content: f.content.replace(/(^|[^\\])%.*$/gm, '$1') }));
+    .map((f) => ({
+      name: f.name,
+      content: /\.bib$/i.test(f.name) ? f.content : f.content.replace(/(^|[^\\])((?:\\\\)*)%.*$/gm, '$1$2'),
+    }));
+
+/** The value of a BibTeX field, with nested braces and quotes read in full and then dropped. */
+function bibField(body: string, field: string): string | undefined {
+  const start = new RegExp(`(?:^|[\\s,])${field}\\s*=\\s*`, 'i').exec(body);
+  if (!start) return undefined;
+  let i = start.index + start[0].length;
+  const open = body[i];
+  if (open !== '{' && open !== '"') return undefined;
+  let depth = 0;
+  const from = ++i;
+  for (; i < body.length; i++) {
+    const c = body[i];
+    if (c === '\\') i++;
+    else if (c === '{') depth++;
+    else if (c === '}' && depth > 0) depth--;
+    else if (depth === 0 && c === (open === '{' ? '}' : '"')) break;
+  }
+  return body.slice(from, i).replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+}
 
 /** \label{...} in every .tex file, with the file and line it is on. */
 export function collectLabels(files: ProjectFile[]) {
@@ -49,8 +73,7 @@ export function collectCitations(files: ProjectFile[]) {
   for (const f of text(files, /\.bib$/i)) {
     for (const m of f.content.matchAll(/@(\w+)\s*\{\s*([^,\s]+)\s*,([\s\S]*?)(?=\n\s*@|$)/g)) {
       if (/^(string|comment|preamble)$/i.test(m[1])) continue;
-      const title = /\btitle\s*=\s*[{"]+([^}"]+)/i.exec(m[3])?.[1] ?? m[1];
-      out.set(m[2], title.replace(/\s+/g, ' ').trim());
+      out.set(m[2], bibField(m[3], 'title') || m[1]);
     }
   }
   for (const f of text(files, /\.tex$/i))

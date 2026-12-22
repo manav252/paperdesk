@@ -59,6 +59,24 @@ describe('project names', () => {
     ]);
   });
 
+  it('reads whole BibTeX titles, including %, nested braces and quotes', () => {
+    const bib = {
+      name: 'more.bib',
+      content:
+        '@article{fast2020,\n  booktitle = {Proc},\n  title = {50% Faster {GPU} Kernels},\n  url = {https://x.org/a%20b}\n}\n' +
+        '@book{texbook,\n  title = "The {TeX}book"\n}\n',
+    };
+    expect(collectCitations([bib])).toEqual([
+      { key: 'fast2020', detail: '50% Faster GPU Kernels' },
+      { key: 'texbook', detail: 'The TeXbook' },
+    ]);
+  });
+
+  it('skips labels commented out after a \\\\ line break', () => {
+    const tex = { name: 'a.tex', content: 'Done \\\\% \\label{old}\n50\\% \\label{kept}' };
+    expect(collectLabels([tex]).map((l) => l.label)).toEqual(['kept']);
+  });
+
   it('lists paths for images, inputs and bibliographies', () => {
     expect(projectPaths(files, 'graphics')).toEqual(['figures/plot.png']);
     expect(projectPaths(files, 'input')).toEqual(['main', 'chapters/two']);
